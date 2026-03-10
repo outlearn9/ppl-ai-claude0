@@ -1,0 +1,6 @@
+{
+  "buildCommand": "cd ppl-app && npm run build",
+  "outputDirectory": "ppl-app/dist",
+  "devCommand": "cd ppl-app && npm run dev",
+  "installCommand": "npm install && cd ppl-app && npm install"
+}
