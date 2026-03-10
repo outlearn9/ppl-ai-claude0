@@ -1,187 +1,161 @@
-import { useState } from 'react';
-import { Edit3, QrCode, Copy, Mail, MessageSquare, Download, Check, Globe, Phone } from 'lucide-react';
-import { currentUser } from '../data/mockData';
+import { useState, useEffect } from 'react';
+import { Edit2, Share2, Mail, Phone, Linkedin, Globe, Copy, Check, QrCode } from 'lucide-react';
+import { api, type Card } from '../lib/api';
 
-const templates = [
-  { id: 'purple', label: 'Purple Gradient', bg: 'linear-gradient(135deg, #4C1D95, #7C3AED)', text: 'text-white' },
-  { id: 'dark', label: 'Dark Pro', bg: 'linear-gradient(135deg, #0F172A, #1E293B)', text: 'text-white' },
-  { id: 'ocean', label: 'Ocean', bg: 'linear-gradient(135deg, #0EA5E9, #2563EB)', text: 'text-white' },
-  { id: 'sunset', label: 'Sunset', bg: 'linear-gradient(135deg, #F97316, #EC4899)', text: 'text-white' },
+const TEMPLATES = [
+  { id:'gradient-purple', label:'Purple', style:'linear-gradient(135deg, #4C1D95, #7C3AED, #4F46E5)' },
+  { id:'gradient-dark', label:'Dark', style:'linear-gradient(135deg, #111827, #1F2937, #374151)' },
+  { id:'gradient-ocean', label:'Ocean', style:'linear-gradient(135deg, #0C4A6E, #0369A1, #0EA5E9)' },
+  { id:'gradient-rose', label:'Rose', style:'linear-gradient(135deg, #831843, #BE185D, #EC4899)' },
 ];
 
 export default function MyCard() {
-  const [isEditing, setIsEditing] = useState(false);
-  const [selectedTemplate, setSelectedTemplate] = useState('purple');
+  const [card, setCard] = useState<Card|null>(null);
+  const [editing, setEditing] = useState(false);
+  const [form, setForm] = useState<Partial<Card>>({});
   const [copied, setCopied] = useState(false);
-  const [userData, setUserData] = useState(currentUser);
+  const [loading, setLoading] = useState(true);
 
-  const currentTemplate = templates.find(t => t.id === selectedTemplate)!;
+  useEffect(() => {
+    api.getCards().then(cards => {
+      if (cards.length > 0) { setCard(cards[0]); setForm(cards[0]); }
+    }).finally(()=>setLoading(false));
+  }, []);
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(`https://pplai.com/card/${userData.name.replace(' ', '').toLowerCase()}`);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const save = async () => {
+    if (!form) return;
+    let updated: Card;
+    if (card) {
+      updated = await api.updateCard(card.id, form as Card);
+    } else {
+      updated = await api.createCard(form as Card);
+    }
+    setCard(updated);
+    setEditing(false);
   };
+
+  const copyLink = () => {
+    navigator.clipboard.writeText(card?.share_url || '');
+    setCopied(true);
+    setTimeout(()=>setCopied(false), 2000);
+  };
+
+  const template = TEMPLATES.find(t=>t.id===(card?.template||'gradient-purple')) || TEMPLATES[0];
+  const editTemplate = TEMPLATES.find(t=>t.id===(form?.template||'gradient-purple')) || TEMPLATES[0];
+  const currentTemplate = editing ? editTemplate : template;
+  const display = editing ? form : card;
+
+  if (loading) return <div className="flex items-center justify-center h-screen" style={{ color:'var(--text-muted)' }}>Loading...</div>;
 
   return (
     <div className="p-6 lg:p-8 max-w-4xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">My Digital Card</h1>
-          <p className="text-gray-500 text-sm mt-1">Share your professional identity instantly</p>
+          <h1 className="text-xl font-bold" style={{ color:'var(--text-primary)' }}>My Digital Card</h1>
+          <p className="text-sm mt-0.5" style={{ color:'var(--text-muted)' }}>Your professional identity, always in your pocket</p>
         </div>
-        <button
-          onClick={() => setIsEditing(!isEditing)}
-          className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-xl transition-all ${
-            isEditing
-              ? 'bg-green-500 text-white hover:bg-green-600'
-              : 'border border-gray-200 text-gray-700 hover:bg-gray-50 bg-white'
-          }`}
-        >
-          <Edit3 size={15} />
-          {isEditing ? 'Save Card' : 'Edit Card'}
+        <button className="btn-primary" onClick={()=>editing?save():setEditing(true)}>
+          {editing ? <><Check size={15}/>Save Card</> : <><Edit2 size={15}/>Edit Card</>}
         </button>
       </div>
 
-      <div className="grid lg:grid-cols-2 gap-6">
+      <div className="grid lg:grid-cols-2 gap-8">
         {/* Card Preview */}
         <div>
-          <h2 className="text-sm font-semibold text-gray-700 mb-3">Card Preview</h2>
-          <div
-            className="rounded-2xl p-6 shadow-xl text-white relative overflow-hidden min-h-48"
-            style={{ background: currentTemplate.bg }}
-          >
-            {/* Decorative circles */}
-            <div className="absolute -top-8 -right-8 w-32 h-32 rounded-full bg-white/10" />
-            <div className="absolute -bottom-10 -left-6 w-40 h-40 rounded-full bg-white/5" />
-
+          <p className="text-xs font-semibold mb-3 uppercase tracking-widest" style={{ color:'var(--text-muted)' }}>Preview</p>
+          <div className="rounded-2xl p-7 aspect-[1.6/1] flex flex-col justify-between relative overflow-hidden shadow-2xl" style={{ background: currentTemplate.style }}>
+            {/* Pattern */}
+            <div className="absolute top-0 right-0 w-40 h-40 rounded-full opacity-10" style={{ background:'white', transform:'translate(30%,-30%)' }}/>
+            <div className="absolute bottom-0 left-0 w-32 h-32 rounded-full opacity-10" style={{ background:'white', transform:'translate(-30%,30%)' }}/>
+            {/* Top */}
+            <div className="flex items-center justify-between relative z-10">
+              <div className="text-white font-bold text-2xl tracking-tight opacity-30">PPL</div>
+              <QrCode size={28} className="text-white opacity-40"/>
+            </div>
+            {/* Bottom */}
             <div className="relative z-10">
-              <div className="flex items-start justify-between mb-5">
-                <div>
-                  <div className="w-12 h-12 rounded-xl bg-white/20 flex items-center justify-center text-white font-bold text-lg mb-3">
-                    {userData.name.split(' ').map(n => n[0]).join('')}
-                  </div>
-                  <h3 className="text-xl font-bold">{userData.name}</h3>
-                  <p className="text-white/80 text-sm">{userData.title}</p>
-                  <p className="text-white/60 text-sm">{userData.company}</p>
-                </div>
-                <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center shrink-0">
-                  <QrCode size={40} className="text-gray-800" />
-                </div>
-              </div>
-              <div className="space-y-1.5">
-                <div className="flex items-center gap-2 text-white/80 text-xs">
-                  <Mail size={11} />
-                  <span>{userData.email}</span>
-                </div>
-                <div className="flex items-center gap-2 text-white/80 text-xs">
-                  <Phone size={11} />
-                  <span>{userData.phone}</span>
-                </div>
-                <div className="flex items-center gap-2 text-white/80 text-xs">
-                  <Globe size={11} />
-                  <span>{userData.website}</span>
-                </div>
+              <h2 className="text-white text-2xl font-bold">{display?.name || 'Your Name'}</h2>
+              <p className="text-white/70 text-sm mt-0.5">{display?.title || 'Your Title'}</p>
+              <p className="text-white/60 text-xs mt-0.5">{display?.company || 'Your Company'}</p>
+              <div className="flex gap-4 mt-3">
+                {display?.email && <span className="text-white/60 text-xs">{display.email}</span>}
+                {display?.phone && <span className="text-white/60 text-xs">{display.phone}</span>}
               </div>
             </div>
           </div>
 
-          {/* Template selector */}
-          <h3 className="text-sm font-semibold text-gray-700 mt-4 mb-2">Templates</h3>
-          <div className="flex gap-2">
-            {templates.map(template => (
-              <button
-                key={template.id}
-                onClick={() => setSelectedTemplate(template.id)}
-                className={`w-10 h-10 rounded-xl transition-all ${selectedTemplate === template.id ? 'ring-2 ring-purple-600 ring-offset-2 scale-110' : 'hover:scale-105'}`}
-                style={{ background: template.bg }}
-                title={template.label}
-              />
-            ))}
-          </div>
-
-          {/* QR Code section */}
-          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-5 mt-4">
-            <h3 className="font-semibold text-gray-900 text-sm mb-3">Your QR Code</h3>
-            <div className="flex items-center gap-4">
-              <div className="w-28 h-28 bg-gray-100 rounded-xl flex items-center justify-center">
-                <QrCode size={70} className="text-gray-800" />
-              </div>
-              <div className="flex-1 space-y-2">
-                <p className="text-xs text-gray-500">Share this QR code so others can scan and instantly save your contact.</p>
-                <button className="flex items-center gap-2 text-sm text-purple-600 font-medium hover:text-purple-700">
-                  <Download size={14} />
-                  Download QR Code
-                </button>
+          {/* Templates */}
+          {editing && (
+            <div className="mt-4">
+              <p className="text-xs font-medium mb-2" style={{ color:'var(--text-secondary)' }}>Choose style</p>
+              <div className="flex gap-2">
+                {TEMPLATES.map(t=>(
+                  <button key={t.id} onClick={()=>setForm({...form,template:t.id})} className="flex-1 rounded-xl h-12 transition-all" style={{ background:t.style, outline: form?.template===t.id?'2px solid var(--purple-light)':'none', outlineOffset:2 }} title={t.label}/>
+                ))}
               </div>
             </div>
-          </div>
+          )}
 
-          {/* Share buttons */}
-          <div className="mt-4">
-            <h3 className="text-sm font-semibold text-gray-700 mb-2">Share Your Card</h3>
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                onClick={handleCopy}
-                className="flex items-center justify-center gap-2 py-3 bg-white border border-gray-200 rounded-xl text-sm font-medium text-gray-700 hover:border-purple-300 hover:text-purple-600 transition-all"
-              >
-                {copied ? <Check size={15} className="text-green-500" /> : <Copy size={15} />}
-                {copied ? 'Copied!' : 'Copy Link'}
+          {/* Share actions */}
+          {!editing && card && (
+            <div className="mt-5 flex gap-3">
+              <button onClick={copyLink} className="btn-ghost flex-1 justify-center">
+                {copied?<Check size={14}/>:<Copy size={14}/>}{copied?'Copied!':'Copy Link'}
               </button>
-              <button className="flex items-center justify-center gap-2 py-3 bg-white border border-gray-200 rounded-xl text-sm font-medium text-gray-700 hover:border-blue-300 hover:text-blue-600 transition-all">
-                <Mail size={15} />
-                Email
-              </button>
-              <button className="flex items-center justify-center gap-2 py-3 bg-white border border-gray-200 rounded-xl text-sm font-medium text-gray-700 hover:border-green-300 hover:text-green-600 transition-all">
-                <MessageSquare size={15} />
-                WhatsApp
+              <button onClick={()=>window.open(`mailto:?subject=My Digital Card&body=${card.share_url}`)} className="btn-ghost flex-1 justify-center">
+                <Share2 size={14}/>Share
               </button>
             </div>
-          </div>
+          )}
+
+          {/* QR Code */}
+          {!editing && card?.qr_url && (
+            <div className="mt-5 surface p-5 text-center">
+              <p className="text-xs font-medium mb-3" style={{ color:'var(--text-muted)' }}>Scan to connect</p>
+              <img src={card.qr_url} alt="QR Code" className="w-32 h-32 mx-auto rounded-xl" style={{ background:'white', padding:8 }}/>
+              <p className="text-xs mt-2" style={{ color:'var(--text-muted)' }}>{card.share_url}</p>
+            </div>
+          )}
         </div>
 
-        {/* Edit Form */}
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-          <h2 className="text-sm font-semibold text-gray-700 mb-4">Card Information</h2>
-          <div className="space-y-4">
+        {/* Edit form */}
+        <div>
+          <p className="text-xs font-semibold mb-3 uppercase tracking-widest" style={{ color:'var(--text-muted)' }}>
+            {editing ? 'Edit Details' : 'Your Details'}
+          </p>
+          <div className="surface p-5 space-y-4">
             {[
-              { label: 'Full Name', key: 'name', type: 'text' },
-              { label: 'Title / Role', key: 'title', type: 'text' },
-              { label: 'Company', key: 'company', type: 'text' },
-              { label: 'Email', key: 'email', type: 'email' },
-              { label: 'Phone', key: 'phone', type: 'tel' },
-              { label: 'LinkedIn', key: 'linkedin', type: 'text' },
-              { label: 'Website', key: 'website', type: 'text' },
-            ].map(field => (
-              <div key={field.key}>
-                <label className="block text-xs font-medium text-gray-600 mb-1.5">{field.label}</label>
-                <input
-                  type={field.type}
-                  value={userData[field.key as keyof typeof userData]}
-                  onChange={e => setUserData(p => ({ ...p, [field.key]: e.target.value }))}
-                  disabled={!isEditing}
-                  className={`w-full px-3 py-2.5 border rounded-xl text-sm transition-all ${
-                    isEditing
-                      ? 'border-purple-200 focus:outline-none focus:ring-2 focus:ring-purple-300 bg-white'
-                      : 'border-gray-100 bg-gray-50 text-gray-600 cursor-default'
-                  }`}
-                />
+              ['name','Name','Your full name'],['title','Title','Job title'],['company','Company','Company name'],
+              ['email','Email','email@company.com'],['phone','Phone','+91 99999 00000'],
+              ['linkedin','LinkedIn','linkedin.com/in/...'],['website','Website','yoursite.com'],
+            ].map(([k,l,ph])=>(
+              <div key={k}>
+                <label className="text-xs font-medium mb-1.5 block" style={{ color:'var(--text-secondary)' }}>{l}</label>
+                {editing ? (
+                  <input className="input-dark" placeholder={ph} value={(form as any)[k]||''} onChange={e=>setForm({...form,[k]:e.target.value})}/>
+                ) : (
+                  <div className="flex items-center gap-2 py-2" style={{ color:'var(--text-primary)', fontSize:14 }}>
+                    {k==='email'&&<Mail size={14} style={{ color:'var(--text-muted)' }}/>}
+                    {k==='phone'&&<Phone size={14} style={{ color:'var(--text-muted)' }}/>}
+                    {k==='linkedin'&&<Linkedin size={14} style={{ color:'var(--text-muted)' }}/>}
+                    {k==='website'&&<Globe size={14} style={{ color:'var(--text-muted)' }}/>}
+                    {(display as any)?.[k] || <span style={{ color:'var(--text-muted)' }}>—</span>}
+                  </div>
+                )}
               </div>
             ))}
-            <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1.5">Bio</label>
-              <textarea
-                value={userData.bio}
-                onChange={e => setUserData(p => ({ ...p, bio: e.target.value }))}
-                disabled={!isEditing}
-                rows={3}
-                className={`w-full px-3 py-2.5 border rounded-xl text-sm resize-none transition-all ${
-                  isEditing
-                    ? 'border-purple-200 focus:outline-none focus:ring-2 focus:ring-purple-300 bg-white'
-                    : 'border-gray-100 bg-gray-50 text-gray-600 cursor-default'
-                }`}
-              />
-            </div>
+            {editing && (
+              <div>
+                <label className="text-xs font-medium mb-1.5 block" style={{ color:'var(--text-secondary)' }}>Bio</label>
+                <textarea className="input-dark" rows={3} placeholder="A short bio..." value={form?.bio||''} onChange={e=>setForm({...form,bio:e.target.value})}/>
+              </div>
+            )}
+            {!editing && card?.bio && (
+              <div>
+                <label className="text-xs font-medium mb-1" style={{ color:'var(--text-muted)' }}>Bio</label>
+                <p className="text-sm" style={{ color:'var(--text-secondary)' }}>{card.bio}</p>
+              </div>
+            )}
           </div>
         </div>
       </div>
