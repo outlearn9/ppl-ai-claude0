@@ -1,247 +1,131 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Calendar, MapPin, Target, QrCode, Linkedin, MessageSquare, UserPlus, Wifi, Users, FileText, Lightbulb, X } from 'lucide-react';
-import { events, contacts } from '../data/mockData';
-import ContactCard from '../components/ContactCard';
+import { ArrowLeft, Calendar, MapPin, Users, QrCode, Smartphone, Linkedin, MessageCircle, FileText, Plus } from 'lucide-react';
+import { api, type Event, type Contact } from '../lib/api';
+
+function initials(name: string) { return name.split(' ').map(n=>n[0]).join('').toUpperCase(); }
 
 export default function EventDetail() {
-  const { id } = useParams();
+  const { id } = useParams<{id:string}>();
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<'contacts' | 'notes' | 'matches'>('contacts');
-  const [showAddModal, setShowAddModal] = useState<string | null>(null);
-  const [notes, setNotes] = useState<string[]>(['Great keynote session on AI trends', 'Venue layout makes it easy to network during breaks']);
-  const [newNote, setNewNote] = useState('');
+  const [event, setEvent] = useState<Event|null>(null);
+  const [contacts, setContacts] = useState<Contact[]>([]);
+  const [tab, setTab] = useState<'contacts'|'notes'|'add'>('contacts');
+  const [loading, setLoading] = useState(true);
 
-  const event = events.find(e => e.id === id);
-  if (!event) {
-    return (
-      <div className="p-8 text-center">
-        <p className="text-gray-500">Event not found.</p>
-        <button onClick={() => navigate('/events')} className="mt-4 text-purple-600">Back to Events</button>
-      </div>
-    );
-  }
+  useEffect(() => {
+    if (!id) return;
+    Promise.all([api.getEvent(id), api.getContacts({ event_id: id })])
+      .then(([ev,cs]) => { setEvent(ev); setContacts(cs); })
+      .finally(()=>setLoading(false));
+  }, [id]);
 
-  const eventContacts = contacts.filter(c => c.eventId === id);
-
-  const addContact = [
-    { id: 'qr', label: 'QR Scan', icon: QrCode, desc: 'Scan their QR code' },
-    { id: 'linkedin', label: 'LinkedIn QR', icon: Linkedin, desc: 'Scan LinkedIn QR code' },
-    { id: 'whatsapp', label: 'WhatsApp QR', icon: MessageSquare, desc: 'Scan WhatsApp QR code' },
-    { id: 'manual', label: 'Manual Form', icon: UserPlus, desc: 'Enter details manually' },
-    { id: 'nfc', label: 'NFC Tap', icon: Wifi, desc: 'Tap NFC-enabled device' },
+  const addMethods = [
+    { icon: QrCode, label:'PPL QR Code', desc:'Scan PPL user QR to add contact instantly', color:'rgba(124,58,237,0.15)', textColor:'#A78BFA' },
+    { icon: Linkedin, label:'LinkedIn QR', desc:'Scan LinkedIn profile QR code', color:'rgba(10,102,194,0.15)', textColor:'#60A5FA' },
+    { icon: MessageCircle, label:'WhatsApp QR', desc:'Scan WhatsApp contact QR', color:'rgba(37,211,102,0.15)', textColor:'#34D399' },
+    { icon: Smartphone, label:'NFC Tap', desc:'Tap phones to exchange contact info', color:'rgba(245,158,11,0.15)', textColor:'#FCD34D' },
+    { icon: FileText, label:'Manual Entry', desc:'Fill in contact details manually', color:'rgba(255,255,255,0.05)', textColor:'var(--text-secondary)' },
+    { icon: Plus, label:'Direct URL', desc:'Enter a profile or website URL', color:'rgba(16,185,129,0.15)', textColor:'#34D399' },
   ];
 
-  const statusColors: Record<string, string> = {
-    upcoming: 'bg-blue-100 text-blue-700',
-    active: 'bg-green-100 text-green-700',
-    past: 'bg-gray-100 text-gray-600',
-  };
+  if (loading) return <div className="flex items-center justify-center h-screen" style={{ color:'var(--text-muted)' }}>Loading...</div>;
+  if (!event) return <div className="p-8 text-center" style={{ color:'var(--text-muted)' }}>Event not found.</div>;
 
   return (
     <div className="p-6 lg:p-8 max-w-5xl mx-auto">
-      {/* Back button */}
-      <button
-        onClick={() => navigate('/events')}
-        className="flex items-center gap-2 text-gray-500 hover:text-gray-700 mb-5 text-sm font-medium transition-colors"
-      >
-        <ArrowLeft size={16} />
-        Back to Events
+      <button onClick={()=>navigate('/events')} className="flex items-center gap-2 text-sm mb-6 transition-all hover:opacity-80" style={{ color:'var(--text-muted)' }}>
+        <ArrowLeft size={16}/>Events
       </button>
 
-      {/* Event Header */}
-      <div className="rounded-2xl p-6 text-white mb-6" style={{ background: 'linear-gradient(135deg, #4C1D95, #7C3AED)' }}>
-        <div className="flex items-start justify-between flex-wrap gap-3">
+      {/* Header */}
+      <div className="surface p-6 mb-6 relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-48 h-48 rounded-full opacity-5" style={{ background:'radial-gradient(circle,#7C3AED,transparent)', transform:'translate(20%,-20%)' }}/>
+        <div className="flex items-start justify-between flex-wrap gap-4">
           <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className={`text-xs px-2 py-0.5 rounded-full font-medium bg-white/20 text-white`}>
-                {event.type}
-              </span>
-              <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${statusColors[event.status]}`}>
-                {event.status}
-              </span>
-            </div>
-            <h1 className="text-2xl font-bold mb-3">{event.name}</h1>
-            <div className="flex items-center gap-4 text-purple-200 text-sm flex-wrap">
-              <span className="flex items-center gap-1.5"><Calendar size={14} />{new Date(event.date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</span>
-              <span className="flex items-center gap-1.5"><MapPin size={14} />{event.location}</span>
-              <span className="flex items-center gap-1.5"><Users size={14} />{eventContacts.length} contacts</span>
+            <h1 className="text-2xl font-bold" style={{ color:'var(--text-primary)' }}>{event.name}</h1>
+            <div className="flex flex-wrap gap-4 mt-2">
+              <div className="flex items-center gap-1.5">
+                <Calendar size={13} style={{ color:'var(--text-muted)' }}/>
+                <span className="text-sm" style={{ color:'var(--text-secondary)' }}>{event.date}</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <MapPin size={13} style={{ color:'var(--text-muted)' }}/>
+                <span className="text-sm" style={{ color:'var(--text-secondary)' }}>{event.location}</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <Users size={13} style={{ color:'var(--text-muted)' }}/>
+                <span className="text-sm" style={{ color:'var(--text-secondary)' }}>{event.contact_count} contacts</span>
+              </div>
             </div>
           </div>
+          <span className={`badge status-${event.status}`}>{event.status}</span>
         </div>
-
+        {event.description && <p className="text-sm mt-4" style={{ color:'var(--text-muted)' }}>{event.description}</p>}
         {event.objectives && (
-          <div className="mt-4 bg-white/10 rounded-xl p-3">
-            <div className="flex items-center gap-2 text-purple-200 text-xs font-medium mb-1">
-              <Target size={13} />
-              YOUR OBJECTIVES
-            </div>
-            <p className="text-white text-sm">{event.objectives}</p>
+          <div className="mt-4 rounded-xl p-4" style={{ background:'var(--bg-elevated)' }}>
+            <p className="text-xs font-semibold mb-1" style={{ color:'var(--purple-light)' }}>Seeking</p>
+            <p className="text-sm" style={{ color:'var(--text-secondary)' }}>{event.objectives}</p>
           </div>
         )}
       </div>
 
-      {/* Add Contact Buttons */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 mb-5">
-        <p className="text-sm font-medium text-gray-700 mb-3">Add Contact via:</p>
-        <div className="flex gap-2 flex-wrap">
-          {addContact.map(method => {
-            const Icon = method.icon;
-            return (
-              <button
-                key={method.id}
-                onClick={() => setShowAddModal(method.id)}
-                className="flex items-center gap-2 px-3 py-2 bg-purple-50 text-purple-700 text-sm font-medium rounded-lg hover:bg-purple-100 transition-colors"
-              >
-                <Icon size={14} />
-                {method.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
       {/* Tabs */}
-      <div className="flex border-b border-gray-200 mb-5">
-        {(['contacts', 'notes', 'matches'] as const).map(tab => (
-          <button
-            key={tab}
-            onClick={() => setActiveTab(tab)}
-            className={`px-5 py-3 text-sm font-medium capitalize transition-colors ${
-              activeTab === tab
-                ? 'text-purple-600 border-b-2 border-purple-600'
-                : 'text-gray-500 hover:text-gray-700'
-            }`}
-          >
-            {tab}
-            {tab === 'contacts' && ` (${eventContacts.length})`}
+      <div className="flex gap-6 mb-6" style={{ borderBottom:'1px solid var(--border)' }}>
+        {(['contacts','add','notes'] as const).map(t=>(
+          <button key={t} onClick={()=>setTab(t)} className={`text-sm font-medium capitalize transition-all ${tab===t?'tab-active':'tab-inactive'}`}>
+            {t==='contacts'?`Contacts (${contacts.length})`:t==='add'?'Add People':'Notes'}
           </button>
         ))}
       </div>
 
-      {/* Tab Content */}
-      {activeTab === 'contacts' && (
-        <div>
-          {eventContacts.length > 0 ? (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {eventContacts.map(c => <ContactCard key={c.id} contact={c} />)}
+      {/* Contacts */}
+      {tab==='contacts' && (
+        <div className="surface overflow-hidden">
+          {contacts.length === 0 ? (
+            <div className="text-center py-16">
+              <Users size={32} className="mx-auto mb-3" style={{ color:'var(--text-muted)' }}/>
+              <p className="font-medium mb-1" style={{ color:'var(--text-primary)' }}>No contacts yet</p>
+              <p className="text-sm" style={{ color:'var(--text-muted)' }}>Go to "Add People" to start adding contacts from this event</p>
             </div>
-          ) : (
-            <div className="text-center py-16 text-gray-500">
-              <Users size={40} className="mx-auto mb-3 text-gray-300" />
-              <p className="font-medium">No contacts yet</p>
-              <p className="text-sm">Use the add contact buttons above to start networking!</p>
-            </div>
-          )}
-        </div>
-      )}
-
-      {activeTab === 'notes' && (
-        <div className="max-w-2xl">
-          <div className="space-y-3 mb-4">
-            {notes.map((note, i) => (
-              <div key={i} className="bg-white rounded-xl p-4 shadow-sm border border-gray-100 flex items-start gap-3">
-                <FileText size={16} className="text-purple-400 mt-0.5 shrink-0" />
-                <p className="text-sm text-gray-700">{note}</p>
+          ) : contacts.map((c,i) => (
+            <div key={c.id} onClick={()=>navigate(`/contacts/${c.id}`)} className="flex items-center gap-4 px-6 py-4 cursor-pointer hover:bg-white/[0.02] transition-all" style={{ borderBottom: i<contacts.length-1?'1px solid var(--border)':'none' }}>
+              <div className="avatar w-9 h-9 text-xs shrink-0" style={{ background:c.avatar_color }}>{initials(c.name)}</div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium" style={{ color:'var(--text-primary)' }}>{c.name}</p>
+                <p className="text-xs" style={{ color:'var(--text-muted)' }}>{c.role} · {c.company}</p>
               </div>
-            ))}
-          </div>
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={newNote}
-              onChange={e => setNewNote(e.target.value)}
-              placeholder="Add a note about this event..."
-              className="flex-1 px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-300"
-              onKeyDown={e => {
-                if (e.key === 'Enter' && newNote.trim()) {
-                  setNotes(p => [...p, newNote.trim()]);
-                  setNewNote('');
-                }
-              }}
-            />
-            <button
-              onClick={() => {
-                if (newNote.trim()) {
-                  setNotes(p => [...p, newNote.trim()]);
-                  setNewNote('');
-                }
-              }}
-              className="px-4 py-2.5 text-white text-sm font-medium rounded-xl"
-              style={{ background: 'linear-gradient(135deg, #7C3AED, #4F46E5)' }}
-            >
-              Add
-            </button>
-          </div>
-        </div>
-      )}
-
-      {activeTab === 'matches' && (
-        <div className="max-w-2xl space-y-3">
-          <div className="bg-purple-50 border border-purple-100 rounded-xl p-4">
-            <div className="flex items-center gap-2 text-purple-700 text-sm font-medium mb-1">
-              <Lightbulb size={16} />
-              AI-Powered Matching Active
-            </div>
-            <p className="text-purple-600 text-sm">Based on your objectives, here are your best potential matches at this event.</p>
-          </div>
-          {eventContacts.sort((a, b) => (b.matchScore || 0) - (a.matchScore || 0)).map(c => (
-            <div key={c.id} className="bg-white rounded-xl p-4 shadow-sm border border-gray-100 flex items-center gap-4">
-              <div className="w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-bold shrink-0" style={{ background: 'linear-gradient(135deg, #7C3AED, #4F46E5)' }}>
-                {c.name.split(' ').map(n => n[0]).join('')}
-              </div>
-              <div className="flex-1">
-                <p className="font-medium text-gray-900 text-sm">{c.name}</p>
-                <p className="text-xs text-gray-500">{c.role} · {c.company}</p>
-              </div>
-              <div className="text-right">
-                <div className="text-lg font-bold text-purple-600">{c.matchScore || 70}%</div>
-                <div className="text-xs text-gray-400">match</div>
+              <div className="flex flex-wrap gap-1">
+                {c.tags.slice(0,2).map(t=><span key={t} className="badge" style={{ background:'var(--bg-elevated)', color:'var(--text-secondary)', fontSize:10 }}>{t}</span>)}
               </div>
             </div>
           ))}
         </div>
       )}
 
-      {/* Add Contact Modal */}
-      {showAddModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-              <h3 className="font-semibold text-gray-900">
-                {addContact.find(m => m.id === showAddModal)?.label}
-              </h3>
-              <button onClick={() => setShowAddModal(null)} className="p-1.5 hover:bg-gray-100 rounded-lg">
-                <X size={16} className="text-gray-500" />
+      {/* Add People */}
+      {tab==='add' && (
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {addMethods.map(m => {
+            const Icon = m.icon;
+            return (
+              <button key={m.label} className="surface card-hover p-5 text-left transition-all hover:border-purple-500/30">
+                <div className="w-10 h-10 rounded-xl flex items-center justify-center mb-4" style={{ background:m.color }}>
+                  <Icon size={18} style={{ color:m.textColor }}/>
+                </div>
+                <h3 className="font-semibold text-sm mb-1" style={{ color:'var(--text-primary)' }}>{m.label}</h3>
+                <p className="text-xs" style={{ color:'var(--text-muted)' }}>{m.desc}</p>
               </button>
-            </div>
-            <div className="px-5 py-6 text-center">
-              {showAddModal === 'qr' || showAddModal === 'linkedin' || showAddModal === 'whatsapp' || showAddModal === 'nfc' ? (
-                <div>
-                  <div className="w-32 h-32 mx-auto bg-gray-100 rounded-2xl flex items-center justify-center mb-4">
-                    <QrCode size={60} className="text-gray-400" />
-                  </div>
-                  <p className="text-sm text-gray-600">
-                    {showAddModal === 'nfc' ? 'Hold your phone near their device...' : 'Point camera at QR code to scan'}
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-3 text-left">
-                  <input placeholder="Full Name" className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-300" />
-                  <input placeholder="Company" className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-300" />
-                  <input placeholder="Role / Title" className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-300" />
-                  <input placeholder="Email" className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-300" />
-                  <button
-                    onClick={() => setShowAddModal(null)}
-                    className="w-full py-2.5 text-white text-sm font-medium rounded-xl"
-                    style={{ background: 'linear-gradient(135deg, #7C3AED, #4F46E5)' }}
-                  >
-                    Add Contact
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Notes */}
+      {tab==='notes' && (
+        <div className="surface p-6">
+          <textarea className="input-dark" rows={6} placeholder="Add event notes, key takeaways, observations..."/>
+          <button className="btn-primary mt-3">Save Notes</button>
         </div>
       )}
     </div>

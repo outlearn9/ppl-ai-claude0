@@ -5,7 +5,7 @@ from datetime import date
 users_db: dict = {
     "user1": {
         "id": "user1",
-        "email": "paras@pplai.co",
+        "email": "paras@pplai.app",
         "password_hash": "$2b$12$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31lW",  # "secret"
         "full_name": "Paras Gupta",
         "role": "Founder & CEO",

@@ -7,16 +7,6 @@ PPL AI-Claude is an event relationship companion app designed to eliminate netwo
 
 **Pain Point Addressed**: Networking pain = memory + follow-up friction. PPL removes cognitive load → daily dependency.
 
-## Design Prototype
-View the interactive design prototype: [Figma Prototype](https://www.figma.com/proto/6at3Mk4fdN1J3SUzePgRsK/...?node-id=1170-27792&viewport=3048%2C-3193%2C0.2&t=0mKzS6MxiSJf16eN-0&scaling=scale-down&content-scaling=fixed&starting-point-node-id=1170%3A27792&show-proto-sidebar=1&hide-ui=1)
-
-## Design Specifications
-Access detailed design specifications on Zeplin: [Zeplin Specs](https://zpl.io/5NeLoQQ)
-
-**Zeplin Credentials** (for access):
-- UserID: surajmore9594@gmail.com
-- Password: Just@1234
-
 ## Key Application Features
 
 ### 1. Create Digital Cards

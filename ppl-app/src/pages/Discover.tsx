@@ -1,182 +1,120 @@
-import { useState } from 'react';
-import { Compass, Target, Filter, Zap } from 'lucide-react';
-import { contacts } from '../data/mockData';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Compass, Sparkles, X, Plus } from 'lucide-react';
+import { api, type Match } from '../lib/api';
 
-const industries = ['All', 'AI/ML', 'Fintech', 'SaaS', 'Design', 'Growth'];
-const roles = ['All', 'Engineer', 'Investor', 'Product', 'Sales', 'Founder'];
+function initials(name: string) { return name.split(' ').map(n=>n[0]).join('').toUpperCase(); }
+const COLORS = ['#7C3AED','#DB2777','#0891B2','#D97706','#059669'];
 
-const objectives = [
-  'Find investors / raise funding',
-  'Meet potential co-founders',
-  'Discover B2B partnership opportunities',
-  'Recruit top talent',
-  'Learn from industry experts',
-  'Find enterprise customers',
-];
-
-function getInitials(name: string) {
-  return name.split(' ').map(n => n[0]).join('').toUpperCase();
-}
+const SEEKING_OPTIONS = ['Investors','Partners','Clients','Co-founders','Distributors','Engineers','Advisors'];
+const OFFERING_OPTIONS = ['AI Tools','SaaS Platform','Distribution','Investment','Mentorship','Technical Expertise','Market Access'];
 
 export default function Discover() {
-  const navigate = useNavigate();
-  const [selectedObjectives, setSelectedObjectives] = useState<string[]>(['Find investors / raise funding', 'Discover B2B partnership opportunities']);
-  const [filterIndustry, setFilterIndustry] = useState('All');
-  const [filterRole, setFilterRole] = useState('All');
-  const [showObjectivesEdit, setShowObjectivesEdit] = useState(false);
+  const [matches, setMatches] = useState<Match[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [seeking, setSeeking] = useState<string[]>(['Investors','Partners']);
+  const [offering, setOffering] = useState<string[]>(['AI Tools','SaaS Platform']);
 
-  const toggleObjective = (obj: string) => {
-    setSelectedObjectives(prev =>
-      prev.includes(obj) ? prev.filter(o => o !== obj) : [...prev, obj]
-    );
+  useEffect(() => { api.getMatches().then(setMatches).finally(()=>setLoading(false)); }, []);
+
+  const toggle = (list: string[], setList: (v:string[])=>void, item: string) => {
+    setList(list.includes(item) ? list.filter(x=>x!==item) : [...list, item]);
   };
 
-  const sorted = [...contacts].sort((a, b) => (b.matchScore || 0) - (a.matchScore || 0));
+  const updateProfile = async () => {
+    await api.updateProfile(seeking, offering);
+  };
 
-  const getMatchColor = (score: number) => {
-    if (score >= 90) return 'bg-green-100 text-green-700';
-    if (score >= 75) return 'bg-blue-100 text-blue-700';
-    return 'bg-gray-100 text-gray-600';
+  const matchColor = (score: number) => {
+    if (score >= 90) return '#34D399';
+    if (score >= 75) return '#FCD34D';
+    return '#A78BFA';
   };
 
   return (
-    <div className="p-6 lg:p-8 max-w-7xl mx-auto">
-      {/* Header */}
+    <div className="p-6 lg:p-8 max-w-6xl mx-auto">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-          <Compass size={22} className="text-purple-600" />
-          Discover
+        <h1 className="text-xl font-bold flex items-center gap-2" style={{ color:'var(--text-primary)' }}>
+          <Compass size={20} style={{ color:'var(--purple-light)' }}/>Discover
         </h1>
-        <p className="text-gray-500 text-sm mt-1">Find your best matches based on shared interests and objectives</p>
+        <p className="text-sm mt-0.5" style={{ color:'var(--text-muted)' }}>AI-powered connection matching based on your goals</p>
       </div>
 
-      {/* Objectives Card */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-5 mb-6">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <Target size={16} className="text-purple-600" />
-            <h2 className="font-semibold text-gray-900">Your Objectives</h2>
+      <div className="grid lg:grid-cols-3 gap-6">
+        {/* Left: Profile setup */}
+        <div className="space-y-5">
+          {/* Seeking */}
+          <div className="surface p-5">
+            <h3 className="text-sm font-semibold mb-3 flex items-center gap-2" style={{ color:'var(--text-primary)' }}>
+              <Sparkles size={14} style={{ color:'var(--purple-light)' }}/>What are you seeking?
+            </h3>
+            <div className="flex flex-wrap gap-2 mb-4">
+              {SEEKING_OPTIONS.map(opt => (
+                <button key={opt} onClick={()=>toggle(seeking,setSeeking,opt)} className={`badge transition-all ${seeking.includes(opt)?'cursor-pointer':'cursor-pointer'}`}
+                  style={{ background: seeking.includes(opt)?'rgba(124,58,237,0.25)':'var(--bg-elevated)', color: seeking.includes(opt)?'var(--purple-light)':'var(--text-muted)', border:`1px solid ${seeking.includes(opt)?'rgba(124,58,237,0.4)':'var(--border)'}` }}>
+                  {seeking.includes(opt)?<X size={9}/>:<Plus size={9}/>}{opt}
+                </button>
+              ))}
+            </div>
           </div>
-          <button
-            onClick={() => setShowObjectivesEdit(!showObjectivesEdit)}
-            className="text-sm text-purple-600 font-medium hover:text-purple-700"
-          >
-            {showObjectivesEdit ? 'Done' : 'Edit'}
+
+          {/* Offering */}
+          <div className="surface p-5">
+            <h3 className="text-sm font-semibold mb-3" style={{ color:'var(--text-primary)' }}>What do you offer?</h3>
+            <div className="flex flex-wrap gap-2 mb-4">
+              {OFFERING_OPTIONS.map(opt => (
+                <button key={opt} onClick={()=>toggle(offering,setOffering,opt)} className="badge transition-all"
+                  style={{ background: offering.includes(opt)?'rgba(16,185,129,0.2)':'var(--bg-elevated)', color: offering.includes(opt)?'#34D399':'var(--text-muted)', border:`1px solid ${offering.includes(opt)?'rgba(16,185,129,0.3)':'var(--border)'}` }}>
+                  {offering.includes(opt)?<X size={9}/>:<Plus size={9}/>}{opt}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <button className="btn-primary w-full justify-center" onClick={updateProfile}>
+            <Sparkles size={14}/>Update Profile
           </button>
         </div>
 
-        {showObjectivesEdit ? (
-          <div className="grid sm:grid-cols-2 gap-2">
-            {objectives.map(obj => (
-              <button
-                key={obj}
-                onClick={() => toggleObjective(obj)}
-                className={`text-left text-sm px-3 py-2.5 rounded-xl border transition-all ${
-                  selectedObjectives.includes(obj)
-                    ? 'border-purple-300 bg-purple-50 text-purple-700 font-medium'
-                    : 'border-gray-200 text-gray-600 hover:border-gray-300'
-                }`}
-              >
-                {selectedObjectives.includes(obj) ? '✓ ' : ''}{obj}
-              </button>
-            ))}
+        {/* Right: Matches */}
+        <div className="lg:col-span-2">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-sm font-semibold" style={{ color:'var(--text-primary)' }}>Suggested Connections</h2>
+            <span className="badge" style={{ background:'rgba(124,58,237,0.15)', color:'var(--purple-light)' }}>{matches.length} matches</span>
           </div>
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            {selectedObjectives.map(obj => (
-              <span key={obj} className="text-sm bg-purple-100 text-purple-700 px-3 py-1.5 rounded-xl font-medium">
-                {obj}
-              </span>
-            ))}
-          </div>
-        )}
-      </div>
 
-      {/* Filters */}
-      <div className="flex gap-3 mb-5 flex-wrap">
-        <div className="flex items-center gap-2">
-          <Filter size={14} className="text-gray-400" />
-          <span className="text-sm text-gray-500 font-medium">Filter:</span>
-        </div>
-        <div className="flex gap-2 flex-wrap">
-          {industries.map(ind => (
-            <button
-              key={ind}
-              onClick={() => setFilterIndustry(ind)}
-              className={`px-3 py-1.5 rounded-xl text-sm font-medium transition-all ${
-                filterIndustry === ind
-                  ? 'bg-purple-600 text-white'
-                  : 'bg-white border border-gray-200 text-gray-600 hover:border-purple-300'
-              }`}
-            >
-              {ind}
-            </button>
-          ))}
-        </div>
-        <div className="flex gap-2 flex-wrap">
-          {roles.map(role => (
-            <button
-              key={role}
-              onClick={() => setFilterRole(role)}
-              className={`px-3 py-1.5 rounded-xl text-sm font-medium transition-all ${
-                filterRole === role
-                  ? 'bg-indigo-600 text-white'
-                  : 'bg-white border border-gray-200 text-gray-600 hover:border-indigo-300'
-              }`}
-            >
-              {role}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Matches Grid */}
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {sorted.map(contact => (
-          <div
-            key={contact.id}
-            className="bg-white rounded-xl p-5 shadow-sm border border-gray-100 cursor-pointer card-hover relative overflow-hidden"
-            onClick={() => navigate(`/contacts/${contact.id}`)}
-          >
-            {/* Match score badge */}
-            <div className={`absolute top-4 right-4 flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full ${getMatchColor(contact.matchScore || 70)}`}>
-              <Zap size={11} />
-              {contact.matchScore || 70}% match
-            </div>
-
-            <div className="flex items-start gap-3 mb-4 pr-20">
-              <div className="w-12 h-12 rounded-xl flex items-center justify-center text-white font-bold text-base shrink-0" style={{ background: 'linear-gradient(135deg, #7C3AED, #4F46E5)' }}>
-                {getInitials(contact.name)}
-              </div>
-              <div className="min-w-0">
-                <h3 className="font-semibold text-gray-900">{contact.name}</h3>
-                <p className="text-sm text-gray-500">{contact.role}</p>
-                <p className="text-sm font-medium text-gray-700">{contact.company}</p>
-              </div>
-            </div>
-
-            {contact.bio && (
-              <p className="text-xs text-gray-500 mb-3 line-clamp-2 leading-relaxed">{contact.bio}</p>
-            )}
-
-            <div className="flex flex-wrap gap-1.5 mb-3">
-              {contact.tags.map(tag => (
-                <span key={tag} className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">{tag}</span>
+          {loading ? (
+            <div className="text-center py-20" style={{ color:'var(--text-muted)' }}>Finding matches...</div>
+          ) : (
+            <div className="grid sm:grid-cols-2 gap-4">
+              {matches.map((m, i) => (
+                <div key={m.id} className="surface card-hover p-5">
+                  <div className="flex items-start gap-3 mb-4">
+                    <div className="avatar w-11 h-11 text-sm shrink-0" style={{ background: COLORS[i%COLORS.length] }}>{initials(m.name)}</div>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-semibold text-sm" style={{ color:'var(--text-primary)' }}>{m.name}</p>
+                      <p className="text-xs" style={{ color:'var(--text-muted)' }}>{m.role} · {m.company}</p>
+                    </div>
+                    {/* Match score */}
+                    <div className="shrink-0 text-center">
+                      <div className="w-11 h-11 rounded-full flex items-center justify-center font-bold text-sm" style={{ background:`rgba(${m.match_score>=90?'16,185,129':m.match_score>=75?'245,158,11':'124,58,237'},0.15)`, color: matchColor(m.match_score) }}>
+                        {m.match_score}%
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5 mb-3">
+                    {m.mutual_interests.map(tag=>(
+                      <span key={tag} className="badge" style={{ background:'var(--bg-elevated)', color:'var(--text-secondary)', fontSize:10 }}>{tag}</span>
+                    ))}
+                  </div>
+                  <p className="text-xs mb-4" style={{ color:'var(--text-muted)' }}>Met at {m.event_name}</p>
+                  <button className="btn-primary w-full justify-center" style={{ fontSize:13, padding:'7px 14px' }}>
+                    <Sparkles size={13}/>Connect
+                  </button>
+                </div>
               ))}
             </div>
-
-            <div className="flex items-center justify-between text-xs text-gray-400 pt-3 border-t border-gray-50">
-              <span className="bg-indigo-50 text-indigo-600 px-2 py-0.5 rounded-lg">{contact.eventName}</span>
-              <button
-                className="text-purple-600 font-medium hover:text-purple-700"
-                onClick={e => { e.stopPropagation(); navigate(`/contacts/${contact.id}`); }}
-              >
-                View Profile →
-              </button>
-            </div>
-          </div>
-        ))}
+          )}
+        </div>
       </div>
     </div>
   );

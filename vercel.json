@@ -1,6 +1,12 @@
 {
-  "buildCommand": "cd ppl-app && npm run build",
-  "outputDirectory": "ppl-app/dist",
-  "devCommand": "cd ppl-app && npm run dev",
-  "installCommand": "npm install && cd ppl-app && npm install"
+  "builds": [
+    {
+      "src": "ppl-app/package.json",
+      "use": "@vercel/static-build",
+      "config": { "distDir": "ppl-app/dist" }
+    }
+  ],
+  "routes": [
+    { "src": "/(.*)", "dest": "/ppl-app/dist/$1" }
+  ]
 }

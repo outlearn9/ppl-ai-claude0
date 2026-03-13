@@ -1,14 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import {
-  LayoutDashboard,
-  Calendar,
-  Users,
-  CreditCard,
-  Sparkles,
-  Building2,
-  Compass,
-  Zap,
-} from 'lucide-react';
+import { LayoutDashboard, Calendar, Users, CreditCard, Sparkles, Building2, Compass, Zap } from 'lucide-react';
 
 const navItems = [
   { path: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -22,48 +13,42 @@ const navItems = [
 
 export default function Sidebar() {
   return (
-    <aside className="hidden lg:flex flex-col w-64 min-h-screen" style={{ backgroundColor: '#1E1B4B' }}>
+    <aside className="hidden lg:flex flex-col w-60 min-h-screen shrink-0" style={{ backgroundColor: 'var(--sidebar-bg)', borderRight: '1px solid var(--border)' }}>
       {/* Logo */}
-      <div className="flex items-center gap-3 px-6 py-6 border-b border-white/10">
-        <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: 'linear-gradient(135deg, #7C3AED, #4F46E5)' }}>
-          <Zap size={20} className="text-white" />
+      <div className="flex items-center gap-3 px-5 py-5" style={{ borderBottom: '1px solid var(--border)' }}>
+        <div className="w-8 h-8 rounded-xl flex items-center justify-center" style={{ background: 'linear-gradient(135deg, #7C3AED, #4F46E5)' }}>
+          <Zap size={16} className="text-white" />
         </div>
         <div>
-          <span className="text-white font-bold text-xl tracking-tight">PPL</span>
-          <span className="text-purple-300 text-xs block -mt-1">AI-Claude</span>
+          <span className="font-bold text-lg tracking-tight" style={{ color: 'var(--text-primary)' }}>PPL</span>
+          <span className="text-xs block -mt-0.5" style={{ color: 'var(--purple-light)' }}>AI-Claude</span>
         </div>
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 px-3 py-6 space-y-1">
+      <nav className="flex-1 px-3 py-5 space-y-0.5">
         {navItems.map(({ path, label, icon: Icon }) => (
           <NavLink
             key={path}
             to={path}
             end={path === '/'}
-            className={({ isActive }) =>
-              `flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 ${
-                isActive
-                  ? 'bg-purple-600 text-white shadow-lg shadow-purple-900/50'
-                  : 'text-purple-200 hover:bg-white/10 hover:text-white'
-              }`
-            }
+            className={({ isActive }) => `nav-inactive flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${isActive ? 'nav-active' : ''}`}
           >
-            <Icon size={18} />
+            <Icon size={17} />
             {label}
           </NavLink>
         ))}
       </nav>
 
-      {/* Bottom user section */}
-      <div className="px-4 py-4 border-t border-white/10">
-        <div className="flex items-center gap-3 px-3 py-3 rounded-xl hover:bg-white/10 cursor-pointer transition-all">
-          <div className="w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-bold shrink-0" style={{ background: 'linear-gradient(135deg, #7C3AED, #4F46E5)' }}>
+      {/* User */}
+      <div className="px-3 py-4" style={{ borderTop: '1px solid var(--border)' }}>
+        <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer transition-all hover:bg-white/[0.04]">
+          <div className="avatar w-8 h-8 text-xs shrink-0" style={{ background: 'linear-gradient(135deg, #7C3AED, #4F46E5)' }}>
             PG
           </div>
           <div className="min-w-0">
-            <p className="text-white text-sm font-medium truncate">Paras Gupta</p>
-            <p className="text-purple-300 text-xs truncate">Founder & CEO</p>
+            <p className="text-sm font-medium truncate" style={{ color: 'var(--text-primary)' }}>Paras Gupta</p>
+            <p className="text-xs truncate" style={{ color: 'var(--text-muted)' }}>Founder & CEO</p>
           </div>
         </div>
       </div>
